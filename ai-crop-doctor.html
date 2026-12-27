@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Crop Doctor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:18px/1.5 "Nirmala UI","Noto Sans Telugu",system-ui,sans-serif;background:#EEF6E9;color:#123D24}
+nav,footer{background:#123D24;color:#fff;padding:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}nav strong{margin-right:auto}footer{justify-content:center}
+button,.btn,select{font:inherit;min-height:48px;border-radius:8px;padding:8px 18px;border:2px solid #1F6B3A;background:#fff;color:#123D24;cursor:pointer}
+.btn{display:inline-block;text-align:center}.main{background:#1F6B3A;color:#fff}.gold{background:#E8A317;border-color:#E8A317}button:disabled{opacity:.4}
+header{background:#1F6B3A;color:#fff;padding:48px max(16px,calc(50% - 400px))}h1{line-height:1.2}
+section{max-width:800px;margin:auto;padding:12px 16px}#detect{max-width:560px}#detect>*{width:100%;margin:6px 0}
+#crops{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:0;list-style:none}#crops li{background:#fff;padding:14px;border-left:4px solid #1F6B3A}
+img{max-height:380px;object-fit:contain;background:#fff}.note{background:#fff;border-left:8px solid #E8A317;padding:12px}#err{color:#8a1010}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}label:focus-within{outline:3px solid #E8A317}[hidden]{display:none!important}
+</style></head><body>
+<nav><strong>🌱 AI Crop Doctor</strong><button onclick="show(0)" data-t="home"></button><button onclick="show(1)" data-t="detect"></button>
+<select id="lang" aria-label="Language"><option value="0">English</option><option value="1">తెలుగు</option><option value="2">हिन्दी</option></select></nav>
+<main id="home"><header><h1 data-t="hero"></h1><button class="gold" onclick="show(1)" data-t="upload"></button></header>
+<section><h2 data-t="how"></h2><ol><li data-t="step1"></li><li data-t="step2"></li><li data-t="step3"></li></ol>
+<h2 data-t="crops"></h2><ul id="crops"></ul><h2 data-t="benefits"></h2><p data-t="benefitText"></p>
+<h2 data-t="prevent"></h2><ul><li data-t="tip1"></li><li data-t="tip2"></li><li data-t="tip3"></li></ul></section></main>
+<section id="detect" hidden><h1 data-t="detect"></h1><select id="crop"></select>
+<label class="btn main"><span data-t="upload"></span><input type="file" accept="image/jpeg,image/png,image/webp"></label>
+<label class="btn"><span data-t="camera"></span><input type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+<p id="err" role="alert"></p><img id="pic" alt="" hidden><button id="rm" data-t="remove" hidden></button>
+<button id="go" class="gold" data-t="analyse" disabled></button><p id="note" class="note" data-t="pending" role="status" hidden></p></section>
+<footer>AI Crop Doctor – Smart Farming Assistant</footer>
+<script>
+const R={
+  home: ["Home", "హోమ్", "होम"],
+  detect: ["Check a crop", "పంటను పరీక్షించండి", "फसल जाँचें"],
+  hero: ["Photograph a sick leaf. Find out what is wrong.", "తెగులు సోకిన ఆకు ఫోటో తీయండి. సమస్య ఏమిటో తెలుసుకోండి.", "बीमार पत्ते की फ़ोटो लें। समस्या जानें।"],
+  upload: ["Upload crop image", "పంట ఫోటో అప్‌లోడ్ చేయండి", "फसल की फ़ोटो अपलोड करें"],
+  camera: ["Take a photo", "ఫోటో తీయండి", "फ़ोटो खींचें"],
+  how: ["How it works", "ఇది ఎలా పనిచేస్తుంది", "यह कैसे काम करता है"],
+  step1: ["Choose your crop", "మీ పంటను ఎంచుకోండి", "अपनी फसल चुनें"],
+  step2: ["Add a clear photo", "స్పష్టమైన ఫోటో జోడించండి", "साफ़ फ़ोटो जोड़ें"],
+  step3: ["Get the result and advice", "ఫలితం, సలహా పొందండి", "नतीजा और सलाह पाएँ"],
+  crops: ["Supported crops", "అందుబాటులో ఉన్న పంటలు", "शामिल फसलें"],
+  benefits: ["Benefits for farmers", "రైతులకు ప్రయోజనాలు", "किसानों के लिए लाभ"],
+  benefitText: ["Spot problems early, in your own language.", "సమస్యలను మీ భాషలో ముందుగానే గుర్తించండి.", "अपनी भाषा में समस्या जल्दी पहचानें।"],
+  prevent: ["Preventing disease", "తెగుళ్ల నివారణ", "रोग से बचाव"],
+  tip1: ["Use healthy, certified seed.", "ఆరోగ్యకరమైన, ధృవీకరించిన విత్తనాలు వాడండి.", "स्वस्थ, प्रमाणित बीज लगाएँ।"],
+  tip2: ["Rotate crops between seasons.", "పంట మార్పిడి చేయండి.", "फसल चक्र अपनाएँ।"],
+  tip3: ["Check your field often.", "పొలాన్ని తరచూ పరిశీలించండి.", "खेत की नियमित जाँच करें।"],
+  choose: ["Select crop", "పంటను ఎంచుకోండి", "फसल चुनें"],
+  remove: ["Remove photo", "ఫోటో తొలగించండి", "फ़ोटो हटाएँ"],
+  analyse: ["Analyse photo", "ఫోటోను విశ్లేషించండి", "फ़ोटो का विश्लेषण करें"],
+  pending: ["Disease detection is still under development. Your photo was not analysed. Contact your local agriculture officer.", "తెగులు గుర్తింపు ఇంకా అభివృద్ధిలో ఉంది. మీ ఫోటోను విశ్లేషించలేదు. స్థానిక వ్యవసాయ అధికారిని సంప్రదించండి.", "रोग पहचान अभी विकास में है। आपकी फ़ोटो का विश्लेषण नहीं हुआ। स्थानीय कृषि अधिकारी से संपर्क करें।"],
+  errType: ["Use a JPG, PNG or WebP image.", "JPG, PNG లేదా WebP ఫోటో వాడండి.", "JPG, PNG या WebP फ़ोटो चुनें।"],
+  errSize: ["The image must be under 8 MB.", "ఫోటో 8 MB కంటే తక్కువ ఉండాలి.", "फ़ोटो 8 MB से छोटी होनी चाहिए।"],
+  errSmall: ["The image is too small. Take a closer, sharper photo.", "ఫోటో చాలా చిన్నది. దగ్గరగా, స్పష్టంగా తీయండి.", "फ़ोटो बहुत छोटी है। पास से साफ़ फ़ोटो लें।"],
+  errLight: ["The image is too dark or too bright. Retake it in daylight.", "ఫోటో చాలా చీకటిగా లేదా వెలుతురుగా ఉంది. పగటిపూట మళ్లీ తీయండి.", "फ़ोटो बहुत अँधेरी या चमकीली है। दिन की रोशनी में दोबारा लें।"],
+  rice: ["Rice", "వరి", "धान"], cotton: ["Cotton", "పత్తి", "कपास"], chilli: ["Chilli", "మిరప", "मिर्च"],
+  tomato: ["Tomato", "టమాటా", "टमाटर"], potato: ["Potato", "బంగాళాదుంప", "आलू"], maize: ["Maize", "మొక్కజొన్న", "मक्का"],
+  groundnut: ["Groundnut", "వేరుశనగ", "मूँगफली"], mango: ["Mango", "మామిడి", "आम"],
+};
+const C=["rice","cotton","chilli","tomato","potato","maize","groundnut","mango"];
+const $=id=>document.getElementById(id);let L=0,problem="",ready=false;
+function draw(){document.documentElement.lang=["en","te","hi"][L];
+document.querySelectorAll("[data-t]").forEach(e=>e.textContent=R[e.dataset.t][L]);
+$("crops").innerHTML=C.map(c=>"<li>"+R[c][L]+"</li>").join("");
+const v=$("crop").value;$("crop").innerHTML='<option value="">'+R.choose[L]+"</option>"+C.map(c=>'<option value="'+c+'">'+R[c][L]+"</option>").join("");$("crop").value=v;
+$("err").textContent=problem?R[problem][L]:""}
+function show(d){$("home").hidden=!!d;$("detect").hidden=!d;scrollTo(0,0)}
+function state(){$("pic").hidden=$("rm").hidden=!ready;$("go").disabled=!ready||!$("crop").value;$("note").hidden=true;draw()}
+$("lang").onchange=e=>{L=+e.target.value;draw()};
+$("crop").onchange=state;
+$("rm").onclick=()=>{ready=false;$("pic").removeAttribute("src");state()};
+$("go").onclick=()=>$("note").hidden=false;
+document.querySelectorAll("input[type=file]").forEach(i=>i.onchange=async()=>{const f=i.files[0];i.value="";if(!f)return;
+ready=false;problem=await check(f);if(!problem){ready=true;URL.revokeObjectURL($("pic").src);$("pic").src=URL.createObjectURL(f)}state()});
+async function check(f){if(!/^image\/(jpeg|png|webp)$/.test(f.type))return"errType";if(f.size>8388608)return"errSize";
+let m;try{m=await createImageBitmap(f)}catch{return"errType"}
+if(Math.min(m.width,m.height)<400)return"errSmall";
+const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.drawImage(m,0,0,64,64);
+const d=g.getImageData(0,0,64,64).data;let s=0;for(let k=0;k<d.length;k+=4)s+=(d[k]+d[k+1]+d[k+2])/3;
+s/=4096;return s<35||s>225?"errLight":""}
+draw();
+</script></body></html>
